@@ -1,249 +1,188 @@
-"""
-AWSome Team – Lambda Function (Python 3.12)
-Reto 5: Productividad Laboral
-
-Funciones:
-  - calcular_metricas()   : Deriva indicadores de riesgo a partir del payload de entrada.
-  - generar_plan_bedrock(): Invoca Amazon Bedrock (Nova Pro) para generar un plan de acción.
-  - guardar_historial()   : Persiste el resultado en DynamoDB.
-
-Variables de entorno requeridas:
-  HISTORY_TABLE  → Nombre de la tabla DynamoDB (ej. "awsome-team-historial")
-  BEDROCK_REGION → Región donde está habilitado Bedrock (ej. "us-east-1")
-  BEDROCK_MODEL  → Model ID (ej. "amazon.nova-pro-v1:0")
-"""
-
 import json
-import logging
 import os
 from datetime import datetime, timezone
-from typing import Any
-
+from decimal import Decimal 
 import boto3
-from botocore.exceptions import ClientError
 
-logger = logging.getLogger()
-logger.setLevel(logging.INFO)
+REGION = os.environ.get("AWS_REGION", "us-east-2")
+TABLE_NAME = os.environ.get("TABLE_NAME", "HistorialRevisiones")
+MODEL_ID = os.environ.get("MODEL_ID", "amazon.nova-lite-v1:0")
 
-# ---------------------------------------------------------------------------
-# Clientes (inicializados una sola vez fuera del handler para reutilizar
-# el contenedor Lambda entre invocaciones en caliente)
-# ---------------------------------------------------------------------------
-_bedrock_client = None
-_dynamodb_resource = None
+dynamodb = boto3.resource("dynamodb", region_name=REGION)
+table = dynamodb.Table(TABLE_NAME)
+bedrock = boto3.client("bedrock-runtime", region_name=REGION)
 
 
-def _get_bedrock():
-    global _bedrock_client
-    if _bedrock_client is None:
-        region = os.environ["BEDROCK_REGION"]
-        _bedrock_client = boto3.client("bedrock-runtime", region_name=region)
-    return _bedrock_client
+def _cors_headers():
+    return {
+        "Content-Type": "application/json",
+        "Access-Control-Allow-Origin": "*",
+        "Access-Control-Allow-Methods": "GET,POST,OPTIONS",
+        "Access-Control-Allow-Headers": "content-type",
+    }
 
 
-def _get_dynamodb():
-    global _dynamodb_resource
-    if _dynamodb_resource is None:
-        _dynamodb_resource = boto3.resource("dynamodb")
-    return _dynamodb_resource
+def _parse_body(event):
+    if not event:
+        return {}
+    body = event.get("body")
+    if body is None:
+        return event if isinstance(event, dict) else {}
+    if isinstance(body, dict):
+        return body
+    if isinstance(body, str) and body.strip():
+        return json.loads(body)
+    return {}
 
 
-# ---------------------------------------------------------------------------
-# 1. calcular_metricas
-# ---------------------------------------------------------------------------
+def _calcular_metricas(integrantes):
+    if not integrantes:
+        return {
+            "promedio_avance": 0,
+            "con_bloqueo": [],
+            "riesgo_general": "medio",
+        }
+    total = sum(float(i.get("avance_pct", 0) or 0) for i in integrantes)
+    promedio = round(total / len(integrantes), 1)
+    bloqueados = [
+        {
+            "nombre": i.get("nombre", "Sin nombre"),
+            "rol": i.get("rol", ""),
+            "bloqueo": i.get("bloqueo", ""),
+        }
+        for i in integrantes
+        if i.get("bloqueo") and str(i.get("bloqueo")).strip().lower() not in ("", "ninguno", "no", "na", "n/a")
+    ]
+    if promedio < 50 or len(bloqueados) >= 2:
+        riesgo = "alto"
+    elif promedio < 75 or len(bloqueados) == 1:
+        riesgo = "medio"
+    else:
+        riesgo = "bajo"
+    return {
+        "promedio_avance": promedio,
+        "con_bloqueo": bloqueados,
+        "riesgo_general": riesgo,
+    }
 
-def calcular_metricas(escenario: dict) -> dict:
-    """
-    Recibe un objeto de escenario y devuelve métricas de riesgo calculadas.
 
-    Lógica de nivel de riesgo:
-      ALTO  → dias_restantes <= 3  O  integrantes_bloqueados >= 3
-      MEDIO → dias_restantes <= 7  O  rubrica_incompleta >= 2
-      BAJO  → cualquier otro caso
-    """
-    integrantes = escenario.get("integrantes", [])
-    rubrica = escenario.get("rubrica_clave", {})
+def _llamar_bedrock(payload, metricas):
+    prompt = f"""Eres un auditor técnico de proyectos universitarios. Analiza el estado del equipo y devuelve ÚNICAMENTE un JSON válido (sin markdown, sin explicaciones fuera del JSON) con esta estructura exacta:
+{{
+  "resumen_ejecutivo": "string breve y directo",
+  "cuellos_de_botella": ["string"],
+  "acciones_inmediatas": ["accion concreta con responsable o rol"],
+  "nivel_alerta": "bajo | medio | alto"
+}}
 
-    total = len(integrantes)
-    bloqueados = sum(1 for i in integrantes if i.get("estado") == "bloqueado")
-    completados = sum(1 for i in integrantes if i.get("estado") == "completado")
-    avance_promedio = (
-        sum(i.get("avance_pct", 0) for i in integrantes) / total if total else 0
+Datos del escenario:
+{json.dumps(payload, ensure_ascii=False)}
+
+Métricas calculadas:
+{json.dumps(metricas, ensure_ascii=False)}
+"""
+
+    body = {
+        "messages": [
+            {
+                "role": "user",
+                "content": [{"text": prompt}],
+            }
+        ],
+        "inferenceConfig": {
+            "maxTokens": 700,
+            "temperature": 0.3,
+        },
+    }
+
+    resp = bedrock.invoke_model(
+        modelId=MODEL_ID,
+        body=json.dumps(body),
+        contentType="application/json",
+        accept="application/json",
+    )
+    raw = json.loads(resp["body"].read().decode("utf-8"))
+    texto = (
+        raw.get("output", {})
+        .get("message", {})
+        .get("content", [{}])[0]
+        .get("text", "")
+        .strip()
     )
 
-    rubrica_pendiente = sum(1 for v in rubrica.values() if not v)
-    dias = escenario.get("dias_restantes", 99)
-
-    if dias <= 3 or bloqueados >= 3:
-        nivel_riesgo = "ALTO"
-    elif dias <= 7 or rubrica_pendiente >= 2:
-        nivel_riesgo = "MEDIO"
-    else:
-        nivel_riesgo = "BAJO"
-
-    metricas = {
-        "escenario_id": escenario.get("escenario_id"),
-        "titulo_entrega": escenario.get("titulo_entrega"),
-        "dias_restantes": dias,
-        "total_integrantes": total,
-        "integrantes_bloqueados": bloqueados,
-        "integrantes_completados": completados,
-        "avance_promedio_pct": round(avance_promedio, 1),
-        "rubrica_items_pendientes": rubrica_pendiente,
-        "nivel_riesgo": nivel_riesgo,
-    }
-
-    logger.info("Métricas calculadas: %s", json.dumps(metricas, ensure_ascii=False))
-    return metricas
-
-
-# ---------------------------------------------------------------------------
-# 2. generar_plan_bedrock
-# ---------------------------------------------------------------------------
-
-def generar_plan_bedrock(metricas: dict, escenario: dict) -> str:
-    """
-    Invoca Amazon Bedrock (Converse API) con las métricas del escenario
-    y devuelve un plan de acción en texto plano.
-
-    Usa la Converse API (recomendada para modelos conversacionales en Bedrock)
-    para mantener compatibilidad con Nova Pro y futuros modelos.
-    """
-    model_id = os.environ["BEDROCK_MODEL"]
-
-    prompt = f"""Eres un coach de productividad para equipos universitarios.
-Analiza el siguiente escenario de entrega y genera un plan de acción concreto.
-
-ESCENARIO: {escenario.get('titulo_entrega')}
-Días restantes: {metricas['dias_restantes']}
-Nivel de riesgo: {metricas['nivel_riesgo']}
-Avance promedio del equipo: {metricas['avance_promedio_pct']}%
-Integrantes bloqueados: {metricas['integrantes_bloqueados']} de {metricas['total_integrantes']}
-Ítems de rúbrica pendientes: {metricas['rubrica_items_pendientes']}
-
-Detalle de integrantes:
-{json.dumps(escenario.get('integrantes', []), ensure_ascii=False, indent=2)}
-
-Genera un plan de acción con:
-1. Diagnóstico en 2 líneas.
-2. Acciones inmediatas (próximas 24 h), ordenadas por prioridad.
-3. Responsable sugerido para cada acción.
-4. Criterio de éxito medible.
-
-Responde en español, de forma clara y directa."""
+    if texto.startswith("```"):
+        texto = texto.strip("`")
+        if texto.startswith("json"):
+            texto = texto[4:].strip()
 
     try:
-        response = _get_bedrock().converse(
-            modelId=model_id,
-            messages=[{"role": "user", "content": [{"text": prompt}]}],
-            inferenceConfig={"maxTokens": 1024, "temperature": 0.4},
-        )
-        plan = response["output"]["message"]["content"][0]["text"]
-        logger.info(
-            "Plan generado por Bedrock para escenario %s",
-            metricas.get("escenario_id"),
-        )
-        return plan
-
-    except ClientError as e:
-        error_code = e.response["Error"]["Code"]
-        logger.error("Error Bedrock [%s]: %s", error_code, str(e))
-        raise
-
-
-# ---------------------------------------------------------------------------
-# 3. guardar_historial
-# ---------------------------------------------------------------------------
-
-def guardar_historial(metricas: dict, plan: str) -> dict:
-    """
-    Persiste en DynamoDB el resultado del análisis.
-
-    Esquema de la tabla:
-      PK  → escenario_id  (String)  – partition key
-      SK  → timestamp     (String)  – sort key  (ISO 8601 UTC)
-    """
-    table_name = os.environ["HISTORY_TABLE"]
-    table = _get_dynamodb().Table(table_name)
-
-    timestamp = datetime.now(timezone.utc).isoformat()
-
-    item = {
-        "escenario_id": metricas["escenario_id"],
-        "timestamp": timestamp,
-        "titulo_entrega": metricas["titulo_entrega"],
-        "nivel_riesgo": metricas["nivel_riesgo"],
-        "avance_promedio_pct": str(metricas["avance_promedio_pct"]),
-        "integrantes_bloqueados": metricas["integrantes_bloqueados"],
-        "rubrica_items_pendientes": metricas["rubrica_items_pendientes"],
-        "plan_accion": plan,
-    }
-
-    try:
-        table.put_item(Item=item)
-        logger.info(
-            "Historial guardado: escenario=%s ts=%s",
-            metricas["escenario_id"],
-            timestamp,
-        )
-        return {"escenario_id": metricas["escenario_id"], "timestamp": timestamp}
-
-    except ClientError as e:
-        error_code = e.response["Error"]["Code"]
-        logger.error("Error DynamoDB [%s]: %s", error_code, str(e))
-        raise
-
-
-# ---------------------------------------------------------------------------
-# Handler principal
-# ---------------------------------------------------------------------------
-
-def lambda_handler(event: dict, context: Any) -> dict:
-    """
-    Punto de entrada de la Lambda.
-
-    Espera un evento con la forma:
-      { "escenario": { ...objeto escenario... } }
-
-    Devuelve:
-      {
-        "statusCode": 200,
-        "body": {
-          "metricas": {...},
-          "plan_accion": "...",
-          "historial_ref": {"escenario_id": "...", "timestamp": "..."}
-        }
-      }
-    """
-    logger.info("Evento recibido: %s", json.dumps(event, ensure_ascii=False))
-
-    escenario = event.get("escenario")
-    if not escenario:
+        return json.loads(texto)
+    except Exception:
         return {
-            "statusCode": 400,
+            "resumen_ejecutivo": texto or "Revisión generada.",
+            "cuellos_de_botella": [b["nombre"] for b in metricas["con_bloqueo"]],
+            "acciones_inmediatas": ["Priorizar tareas bloqueadas y revisar avance frente a la rúbrica."],
+            "nivel_alerta": metricas["riesgo_general"],
+        }
+
+
+def lambda_handler(event, context):
+    method = (
+        event.get("requestContext", {})
+        .get("http", {})
+        .get("method", "POST")
+        if isinstance(event, dict)
+        else "POST"
+    )
+
+    if method == "OPTIONS":
+        return {"statusCode": 200, "headers": _cors_headers(), "body": ""}
+
+    try:
+        data = _parse_body(event)
+        escenario_id = str(data.get("escenario_id", "escenario-demo")).strip()
+        integrantes = data.get("integrantes", [])
+        metricas = _calcular_metricas(integrantes)
+        auditoria_ia = _llamar_bedrock(data, metricas)
+
+        timestamp = datetime.now(timezone.utc).isoformat()
+        item = {
+            "escenario_id": escenario_id,
+            "timestamp": timestamp,
+            "titulo_entrega": str(data.get("titulo_entrega", "Entrega sin título")),
+            "dias_restantes": int(data.get("dias_restantes", 0) or 0),
+            "rubrica_clave": data.get("rubrica_clave", []),
+            "integrantes": integrantes,
+            "metricas": metricas,
+            "auditoria_ia": auditoria_ia,
+        }
+
+        # Convierte todos los float a Decimal (DynamoDB no acepta float)
+        item = json.loads(json.dumps(item, ensure_ascii=False), parse_float=Decimal)
+
+        table.put_item(Item=item)
+
+        return {
+            "statusCode": 200,
+            "headers": _cors_headers(),
             "body": json.dumps(
-                {"error": "El evento debe incluir la clave 'escenario'."},
+                {
+                    "ok": True,
+                    "escenario_id": escenario_id,
+                    "timestamp": timestamp,
+                    "metricas": metricas,
+                    "auditoria_ia": auditoria_ia,
+                },
                 ensure_ascii=False,
             ),
         }
 
-    # Paso 1 – Métricas
-    metricas = calcular_metricas(escenario)
-
-    # Paso 2 – Plan con Bedrock
-    plan = generar_plan_bedrock(metricas, escenario)
-
-    # Paso 3 – Persistencia
-    historial_ref = guardar_historial(metricas, plan)
-
-    return {
-        "statusCode": 200,
-        "body": json.dumps(
-            {
-                "metricas": metricas,
-                "plan_accion": plan,
-                "historial_ref": historial_ref,
-            },
-            ensure_ascii=False,
-        ),
-    }
+    except Exception as e:
+        return {
+            "statusCode": 500,
+            "headers": _cors_headers(),
+            "body": json.dumps(
+                {"ok": False, "error": str(e)},
+                ensure_ascii=False,
+            ),
+        }
