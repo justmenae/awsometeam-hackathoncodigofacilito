@@ -36,10 +36,12 @@
         </div>
       </div>
 
-      <div class="field">
-        <label for="rubricaClave">Rúbrica clave</label>
-        <textarea id="rubricaClave" rows="2"></textarea>
-      </div>
+        <div class="field">
+          <label for="rubricaFile">Subir rúbrica (JPG, PNG, DOCX o PDF)</label>
+          <input id="rubricaFile" type="file" accept=".jpg,.jpeg,.png,.docx,.pdf,image/jpeg,image/png,application/vnd.openxmlformats-officedocument.wordprocessingml.document,application/pdf" />
+          <div id="rubricaEstado" class="rubrica-estado"></div>
+          <textarea id="rubricaContenido" rows="4" readonly placeholder="Aquí se mostrará o extraerá el contenido de la rúbrica cargada..."></textarea>
+        </div>
 
       <h2>Integrantes</h2>
       <div id="integrantesContainer" class="integrantes-list"></div>
@@ -51,8 +53,6 @@
       <h2>Resultado de la auditoría</h2>
       <div id="metricasBox" class="metrics"></div>
       <div id="planIaBox" class="plan-box"></div>
-      <h3>Historial reciente</h3>
-      <ul id="historialList" class="historial-list"></ul>
     </section>
   </main>
 
