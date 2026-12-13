@@ -168,7 +168,7 @@ elIntegrantes.addEventListener("change", (e) => {
 });
 
 elBtnAnalizar.addEventListener("click", async () => {
-  if (!API_URL || API_URL === "https://plxahon6nrlby5w5huoktsjnii0gqkeb.lambda-url.us-east-2.on.aws/") {
+  if (!API_URL || API_URL === "") {
     elStatus.textContent = "Paso A listo: configura API_URL en app.js para pasar al Paso B.";
     return;
   }
