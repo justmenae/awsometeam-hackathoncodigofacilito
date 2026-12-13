@@ -11,6 +11,8 @@
     <header class="header">
       <h1>Auditor de Coordinación y Calidad</h1>
       <p>Diagnóstico preventivo de avance, bloqueos y alineación con la rúbrica.</p>
+      <img src="assets/logo-awsometeam.jpg" alt="AWSomeTeam" class="brand-logo" />
+      <p>Diagnóstico preventivo de avance, bloqueos y alineación con la rúbrica.</p>
     </header>
 
     <section class="card">
@@ -21,13 +23,16 @@
       </div>
 
       <div class="grid-2">
-        <div class="field">
-          <label for="tituloEntrega">Título de entrega</label>
-          <input id="tituloEntrega" type="text" />
-        </div>
-        <div class="field">
-          <label for="diasRestantes">Días restantes</label>
-          <input id="diasRestantes" type="number" min="0" />
+        <div class="field fecha-entrega-field">
+          <label for="diasRestantes">Días restantes y fecha de entrega</label>
+          <div class="dias-row">
+            <input id="diasRestantes" type="number" min="0" />
+            <button id="btnCalendario" type="button" class="btn-calendario" aria-label="Ver calendario de entrega">
+              📅
+            </button>
+            <span id="diasRestantesTexto" class="dias-badge"></span>
+          </div>
+          <div id="calendarioPopover" class="calendario-popover hidden"></div>
         </div>
       </div>
 
