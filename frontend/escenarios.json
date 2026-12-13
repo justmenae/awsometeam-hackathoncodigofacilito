@@ -1,88 +1,148 @@
 [
   {
-    "escenario_id": "crisis-entrega-2dias",
-    "titulo_entrega": "Prototipo y Sustentación Final",
+    "escenario_id": "ESC-001",
+    "titulo_entrega": "Sistema de Gestión de Inventarios – Sprint Final",
     "dias_restantes": 2,
-    "rubrica_clave": "Debe incluir arquitectura AWS funcional, pruebas verificables y conclusiones alineadas a la rúbrica.",
+    "rubrica_clave": {
+      "arquitectura_definida": true,
+      "pruebas_unitarias": false,
+      "documentacion_tecnica": false,
+      "despliegue_demo": false,
+      "revision_par": false
+    },
     "integrantes": [
       {
-        "nombre": "Integrante 1",
-        "rol": "Documentación y Rúbrica",
-        "avance_pct": 80,
-        "estado": "en_progreso",
-        "bloqueo": ""
-      },
-      {
-        "nombre": "Integrante 2",
-        "rol": "Desarrollo Backend",
-        "avance_pct": 35,
+        "nombre": "Daniela Ríos",
+        "rol": "Tech Lead",
+        "avance_pct": 55,
         "estado": "bloqueado",
-        "bloqueo": "Falta definir formato de respuesta para pruebas"
+        "bloqueo": "Esperando merge de rama de Andrea para continuar con el módulo de reportes"
       },
       {
-        "nombre": "Integrante 3",
-        "rol": "Pruebas y Validación",
-        "avance_pct": 20,
+        "nombre": "Andrea Méndez",
+        "rol": "Backend Dev",
+        "avance_pct": 40,
         "estado": "bloqueado",
-        "bloqueo": "Esperando módulo de Backend para iniciar pruebas"
-      }
-    ]
-  },
-  {
-    "escenario_id": "avance-sin-rubrica",
-    "titulo_entrega": "Entrega Parcial de Avance",
-    "dias_restantes": 3,
-    "rubrica_clave": "Validar criterios de evaluación del docente, métricas deterministas y evidencia de pruebas.",
-    "integrantes": [
-      {
-        "nombre": "Integrante 1",
-        "rol": "Frontend y Demo",
-        "avance_pct": 85,
-        "estado": "en_progreso",
-        "bloqueo": ""
+        "bloqueo": "No puede avanzar hasta que Carlos entregue el modelo de datos final"
       },
       {
-        "nombre": "Integrante 2",
-        "rol": "Backend Serverless",
-        "avance_pct": 80,
-        "estado": "en_progreso",
-        "bloqueo": ""
-      },
-      {
-        "nombre": "Integrante 3",
-        "rol": "Calidad y Rúbrica",
+        "nombre": "Carlos Vega",
+        "rol": "DB Designer",
         "avance_pct": 30,
+        "estado": "bloqueado",
+        "bloqueo": "Falta de acceso al entorno de base de datos en el servidor compartido"
+      },
+      {
+        "nombre": "Sofía Palma",
+        "rol": "Frontend Dev",
+        "avance_pct": 70,
         "estado": "en_progreso",
-        "bloqueo": "Aún no se contrasta el borrador con los criterios de evaluación"
+        "bloqueo": null
+      },
+      {
+        "nombre": "Luis Herrera",
+        "rol": "QA Tester",
+        "avance_pct": 10,
+        "estado": "bloqueado",
+        "bloqueo": "No hay funcionalidades estables para probar aún"
       }
     ]
   },
   {
-    "escenario_id": "cierre-pulido-final",
-    "titulo_entrega": "Cierre y Video Final",
-    "dias_restantes": 4,
-    "rubrica_clave": "Repositorio público limpio, demo en línea funcional y video menor a 5 minutos.",
+    "escenario_id": "ESC-002",
+    "titulo_entrega": "Plataforma de E-learning Adaptativo – Entrega v2",
+    "dias_restantes": 7,
+    "rubrica_clave": {
+      "arquitectura_definida": true,
+      "pruebas_unitarias": true,
+      "documentacion_tecnica": false,
+      "despliegue_demo": true,
+      "revision_par": false
+    },
     "integrantes": [
       {
-        "nombre": "Integrante 1",
-        "rol": "Frontend y Demo",
-        "avance_pct": 95,
+        "nombre": "Martín Flores",
+        "rol": "Tech Lead",
+        "avance_pct": 88,
         "estado": "en_progreso",
-        "bloqueo": ""
+        "bloqueo": null
       },
       {
-        "nombre": "Integrante 2",
-        "rol": "Backend Serverless",
-        "avance_pct": 90,
+        "nombre": "Valeria Soto",
+        "rol": "ML Engineer",
+        "avance_pct": 92,
         "estado": "en_progreso",
-        "bloqueo": ""
+        "bloqueo": null
       },
       {
-        "nombre": "Integrante 3",
-        "rol": "Calidad y Documentación",
+        "nombre": "Rodrigo Chan",
+        "rol": "Frontend Dev",
         "avance_pct": 85,
+        "estado": "en_revision",
+        "bloqueo": null
+      },
+      {
+        "nombre": "Camila Torres",
+        "rol": "UX Designer",
+        "avance_pct": 90,
+        "estado": "completado",
+        "bloqueo": null
+      },
+      {
+        "nombre": "Ernesto Leal",
+        "rol": "DevOps",
+        "avance_pct": 80,
         "estado": "en_progreso",
-        "bloqueo": ""
+        "bloqueo": null
+      }
+    ]
+  },
+  {
+    "escenario_id": "ESC-003",
+    "titulo_entrega": "API REST de Gestión Académica – Entrega Final",
+    "dias_restantes": 14,
+    "rubrica_clave": {
+      "arquitectura_definida": true,
+      "pruebas_unitarias": true,
+      "documentacion_tecnica": true,
+      "despliegue_demo": true,
+      "revision_par": true
+    },
+    "integrantes": [
+      {
+        "nombre": "Isabel Navarro",
+        "rol": "Tech Lead",
+        "avance_pct": 97,
+        "estado": "en_revision",
+        "bloqueo": null
+      },
+      {
+        "nombre": "Pablo Estrada",
+        "rol": "Backend Dev",
+        "avance_pct": 95,
+        "estado": "en_revision",
+        "bloqueo": null
+      },
+      {
+        "nombre": "Natalia Cruz",
+        "rol": "Frontend Dev",
+        "avance_pct": 93,
+        "estado": "en_revision",
+        "bloqueo": null
+      },
+      {
+        "nombre": "Diego Montes",
+        "rol": "QA Tester",
+        "avance_pct": 98,
+        "estado": "completado",
+        "bloqueo": null
+      },
+      {
+        "nombre": "Laura Ibáñez",
+        "rol": "Tech Writer",
+        "avance_pct": 96,
+        "estado": "en_revision",
+        "bloqueo": null
       }
     ]
   }
