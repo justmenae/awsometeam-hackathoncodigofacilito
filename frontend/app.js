@@ -6,14 +6,26 @@ let estadoActual = null;
 const elSelect = document.getElementById("escenarioSelect");
 const elTitulo = document.getElementById("tituloEntrega");
 const elDias = document.getElementById("diasRestantes");
-const elRubrica = document.getElementById("rubricaClave");
+const elDiasTexto = document.getElementById("diasRestantesTexto");
+const elBtnCalendario = document.getElementById("btnCalendario");
+const elCalendarioPopover = document.getElementById("calendarioPopover");
+const elRubricaFile = document.getElementById("rubricaFile");
+const elRubricaEstado = document.getElementById("rubricaEstado");
+const elRubricaContenido = document.getElementById("rubricaContenido");
+const elBtnAgregarIntegrante = document.getElementById("btnAgregarIntegrante");
 const elIntegrantes = document.getElementById("integrantesContainer");
 const elBtnAnalizar = document.getElementById("btnAnalizar");
 const elStatus = document.getElementById("statusMsg");
 const elResultadoSection = document.getElementById("resultadoSection");
 const elMetricasBox = document.getElementById("metricasBox");
 const elPlanIaBox = document.getElementById("planIaBox");
-const elHistorialList = document.getElementById("historialList");
+
+let rubricaAdjunto = {
+  nombre: "",
+  tipo: "",
+  textoExtraido: "",
+  imagenBase64: "",
+};
 
 function clonarEscenario(esc) {
   return JSON.parse(JSON.stringify(esc));
@@ -48,7 +60,7 @@ function renderIntegrantes() {
         </div>
         <div class="field">
           <label>Bloqueo</label>
-          <input type="text" data-idx="${idx}" data-campo="bloqueo" value="${miembro.bloqueo ?? ""}" />
+          <textarea class="bloqueo-input" data-idx="${idx}" data-campo="bloqueo">${miembro.bloqueo ?? ""}</textarea>
         </div>
       </div>
     `;
@@ -60,9 +72,15 @@ function cargarEnFormulario(esc) {
   estadoActual = clonarEscenario(esc);
   elTitulo.value = estadoActual.titulo_entrega ?? "";
   elDias.value = estadoActual.dias_restantes ?? 0;
-  elRubrica.value = Array.isArray(estadoActual.rubrica_clave)
-    ? estadoActual.rubrica_clave.join(", ")
-    : (estadoActual.rubrica_clave ?? "");
+  actualizarDiasYCalendario();
+
+  if (estadoActual.rubrica_clave && typeof estadoActual.rubrica_clave === "object") {
+    elRubricaContenido.value = Object.entries(estadoActual.rubrica_clave)
+      .map(([k, v]) => `${k}: ${v ? "cumple" : "pendiente"}`)
+      .join("\n");
+  } else {
+    elRubricaContenido.value = estadoActual.rubrica_clave ?? "";
+  }
   renderIntegrantes();
 }
 
@@ -71,7 +89,8 @@ function recolectarPayload() {
     escenario_id: estadoActual.escenario_id,
     titulo_entrega: elTitulo.value.trim(),
     dias_restantes: Number(elDias.value || 0),
-    rubrica_clave: elRubrica.value.trim(),
+    rubrica_clave: elRubricaContenido.value.trim(),
+    rubrica_archivo: rubricaAdjunto,
     integrantes: estadoActual.integrantes.map((m) => ({
       nombre: m.nombre,
       rol: m.rol,
@@ -112,17 +131,109 @@ function pintarResultado(data) {
       <ul>${acciones || "<li>Sin acciones pendientes</li>"}</ul>
     `;
   }
-
-  const historial = Array.isArray(data.historial) ? data.historial : [];
-  if (historial.length > 0) {
-    elHistorialList.innerHTML = historial
-      .map((h) => `<li>${h.timestamp || ""} — Avance: ${h.avance_promedio ?? h.promedio_avance ?? "—"}% — Riesgo: ${h.nivel_riesgo ?? h.riesgo_general ?? ""}</li>`)
-      .join("");
-  } else {
-    const ts = data.timestamp || new Date().toISOString();
-    elHistorialList.innerHTML = `<li>${ts} — Avance: ${promedio}% — Riesgo: ${riesgo.toUpperCase()} (guardado en DynamoDB)</li>`;
-  }
 }
+
+// Helper de calendario y actualización de días restantes
+function actualizarDiasYCalendario() {
+  const dias = Math.max(0, Number(elDias.value || 0));
+  if (estadoActual) estadoActual.dias_restantes = dias;
+  elDiasTexto.textContent = `${dias} ${dias === 1 ? "día restante" : "días restantes"}`;
+
+  const fechaEntrega = new Date();
+  fechaEntrega.setHours(12, 0, 0, 0);
+  fechaEntrega.setDate(fechaEntrega.getDate() + dias);
+
+  const anio = fechaEntrega.getFullYear();
+  const mes = fechaEntrega.getMonth();
+  const diaEntrega = fechaEntrega.getDate();
+
+  const primerDiaSemana = new Date(anio, mes, 1).getDay();
+  const totalDiasMes = new Date(anio, mes + 1, 0).getDate();
+  const nombreMes = fechaEntrega.toLocaleDateString("es-PE", { month: "long", year: "numeric" });
+
+  let celdas = ["Dom", "Lun", "Mar", "Mié", "Jue", "Vie", "Sáb"]
+    .map((d) => `<div class="cal-day-name">${d}</div>`)
+    .join("");
+
+  for (let i = 0; i < primerDiaSemana; i++) {
+    celdas += `<div class="cal-day"></div>`;
+  }
+
+  for (let d = 1; d <= totalDiasMes; d++) {
+    const cls = d === diaEntrega ? "cal-day dia-entrega" : "cal-day";
+    celdas += `<div class="${cls}">${d}</div>`;
+  }
+
+  elCalendarioPopover.innerHTML = `
+    <div class="cal-header">Entrega: ${diaEntrega} de ${nombreMes}</div>
+    <div class="cal-grid">${celdas}</div>
+  `;
+}
+
+elBtnCalendario.addEventListener("click", () => {
+  actualizarDiasYCalendario();
+  elCalendarioPopover.classList.toggle("hidden");
+});
+
+elDias.addEventListener("input", actualizarDiasYCalendario);
+
+// Lectura de archivo de rúbrica (JPG, PNG, DOCX, PDF)
+async function extraerTextoPdf(file) {
+  if (!window.pdfjsLib) return "";
+  window.pdfjsLib.GlobalWorkerOptions.workerSrc =
+    "https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js";
+  const buffer = await file.arrayBuffer();
+  const pdf = await window.pdfjsLib.getDocument({ data: buffer }).promise;
+  let texto = "";
+  for (let p = 1; p <= pdf.numPages; p++) {
+    const page = await pdf.getPage(p);
+    const content = await page.getTextContent();
+    texto += content.items.map((item) => item.str).join(" ") + "\n";
+  }
+  return texto.trim();
+}
+
+function leerArchivoBase64(file) {
+  return new Promise((resolve, reject) => {
+    const reader = new FileReader();
+    reader.onload = () => {
+      const result = String(reader.result || "");
+      resolve(result.includes(",") ? result.split(",")[1] : result);
+    };
+    reader.onerror = reject;
+    reader.readAsDataURL(file);
+  });
+}
+
+elRubricaFile.addEventListener("change", async (e) => {
+  const file = e.target.files?.[0];
+  if (!file) return;
+
+  elRubricaEstado.textContent = `Procesando ${file.name}...`;
+  rubricaAdjunto = { nombre: file.name, tipo: file.type, textoExtraido: "", imagenBase64: "" };
+
+  try {
+    const ext = file.name.split(".").pop().toLowerCase();
+    if (ext === "docx") {
+      const buffer = await file.arrayBuffer();
+      const res = await window.mammoth.extractRawText({ arrayBuffer: buffer });
+      rubricaAdjunto.textoExtraido = (res.value || "").trim();
+    } else if (ext === "pdf") {
+      rubricaAdjunto.textoExtraido = await extraerTextoPdf(file);
+    } else if (ext === "jpg" || ext === "jpeg" || ext === "png") {
+      rubricaAdjunto.imagenBase64 = await leerArchivoBase64(file);
+      rubricaAdjunto.textoExtraido = `Archivo de imagen adjunto: ${file.name}`;
+    } else {
+      throw new Error("Formato no soportado. Usa JPG, PNG, DOCX o PDF.");
+    }
+
+    elRubricaContenido.value =
+      rubricaAdjunto.textoExtraido || "Archivo cargado sin texto plano detectable; se enviará el adjunto.";
+    elRubricaEstado.textContent = `Rúbrica cargada: ${file.name}`;
+  } catch (err) {
+    elRubricaEstado.textContent = `Error al leer rúbrica: ${err.message}`;
+  }
+});
 
 async function init() {
   try {
@@ -148,6 +259,19 @@ elSelect.addEventListener("change", (e) => {
   if (escenarios[idx]) {
     cargarEnFormulario(escenarios[idx]);
   }
+});
+
+// Botón para añadir integrantes extra
+elBtnAgregarIntegrante.addEventListener("click", () => {
+  if (!estadoActual) return;
+  estadoActual.integrantes.push({
+    nombre: "",
+    rol: "",
+    avance_pct: 0,
+    estado: "en_progreso",
+    bloqueo: "",
+  });
+  renderIntegrantes();
 });
 
 elIntegrantes.addEventListener("input", (e) => {
