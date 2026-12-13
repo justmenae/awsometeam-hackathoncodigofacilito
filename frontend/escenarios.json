@@ -1,0 +1,89 @@
+[
+  {
+    "escenario_id": "crisis-entrega-2dias",
+    "titulo_entrega": "Prototipo y Sustentación Final",
+    "dias_restantes": 2,
+    "rubrica_clave": "Debe incluir arquitectura AWS funcional, pruebas verificables y conclusiones alineadas a la rúbrica.",
+    "integrantes": [
+      {
+        "nombre": "Integrante 1",
+        "rol": "Documentación y Rúbrica",
+        "avance_pct": 80,
+        "estado": "en_progreso",
+        "bloqueo": ""
+      },
+      {
+        "nombre": "Integrante 2",
+        "rol": "Desarrollo Backend",
+        "avance_pct": 35,
+        "estado": "bloqueado",
+        "bloqueo": "Falta definir formato de respuesta para pruebas"
+      },
+      {
+        "nombre": "Integrante 3",
+        "rol": "Pruebas y Validación",
+        "avance_pct": 20,
+        "estado": "bloqueado",
+        "bloqueo": "Esperando módulo de Backend para iniciar pruebas"
+      }
+    ]
+  },
+  {
+    "escenario_id": "avance-sin-rubrica",
+    "titulo_entrega": "Entrega Parcial de Avance",
+    "dias_restantes": 3,
+    "rubrica_clave": "Validar criterios de evaluación del docente, métricas deterministas y evidencia de pruebas.",
+    "integrantes": [
+      {
+        "nombre": "Integrante 1",
+        "rol": "Frontend y Demo",
+        "avance_pct": 85,
+        "estado": "en_progreso",
+        "bloqueo": ""
+      },
+      {
+        "nombre": "Integrante 2",
+        "rol": "Backend Serverless",
+        "avance_pct": 80,
+        "estado": "en_progreso",
+        "bloqueo": ""
+      },
+      {
+        "nombre": "Integrante 3",
+        "rol": "Calidad y Rúbrica",
+        "avance_pct": 30,
+        "estado": "en_progreso",
+        "bloqueo": "Aún no se contrasta el borrador con los criterios de evaluación"
+      }
+    ]
+  },
+  {
+    "escenario_id": "cierre-pulido-final",
+    "titulo_entrega": "Cierre y Video Final",
+    "dias_restantes": 4,
+    "rubrica_clave": "Repositorio público limpio, demo en línea funcional y video menor a 5 minutos.",
+    "integrantes": [
+      {
+        "nombre": "Integrante 1",
+        "rol": "Frontend y Demo",
+        "avance_pct": 95,
+        "estado": "en_progreso",
+        "bloqueo": ""
+      },
+      {
+        "nombre": "Integrante 2",
+        "rol": "Backend Serverless",
+        "avance_pct": 90,
+        "estado": "en_progreso",
+        "bloqueo": ""
+      },
+      {
+        "nombre": "Integrante 3",
+        "rol": "Calidad y Documentación",
+        "avance_pct": 85,
+        "estado": "en_progreso",
+        "bloqueo": ""
+      }
+    ]
+  }
+]
