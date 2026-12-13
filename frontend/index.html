@@ -1,0 +1,56 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Auditor de Coordinación y Calidad — Reto 5</title>
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <main class="container">
+    <header class="header">
+      <h1>Auditor de Coordinación y Calidad</h1>
+      <p>Diagnóstico preventivo de avance, bloqueos y alineación con la rúbrica.</p>
+    </header>
+
+    <section class="card">
+      <div class="toolbar">
+        <label for="escenarioSelect"><strong>Escenario:</strong></label>
+        <select id="escenarioSelect"></select>
+        <button id="btnAnalizar" type="button" class="btn-primary">Analizar equipo</button>
+      </div>
+
+      <div class="grid-2">
+        <div class="field">
+          <label for="tituloEntrega">Título de entrega</label>
+          <input id="tituloEntrega" type="text" />
+        </div>
+        <div class="field">
+          <label for="diasRestantes">Días restantes</label>
+          <input id="diasRestantes" type="number" min="0" />
+        </div>
+      </div>
+
+      <div class="field">
+        <label for="rubricaClave">Rúbrica clave</label>
+        <textarea id="rubricaClave" rows="2"></textarea>
+      </div>
+
+      <h2>Integrantes</h2>
+      <div id="integrantesContainer" class="integrantes-list"></div>
+    </section>
+
+    <p id="statusMsg" class="status" aria-live="polite"></p>
+
+    <section id="resultadoSection" class="card hidden">
+      <h2>Resultado de la auditoría</h2>
+      <div id="metricasBox" class="metrics"></div>
+      <div id="planIaBox" class="plan-box"></div>
+      <h3>Historial reciente</h3>
+      <ul id="historialList" class="historial-list"></ul>
+    </section>
+  </main>
+
+  <script src="app.js"></script>
+</body>
+</html>
