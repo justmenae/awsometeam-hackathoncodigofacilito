@@ -66,13 +66,83 @@ def _calcular_metricas(integrantes):
 
 
 def _llamar_bedrock(payload, metricas):
-    prompt = f"""Eres un auditor técnico de proyectos universitarios. Analiza el estado del equipo y devuelve ÚNICAMENTE un JSON válido (sin markdown, sin explicaciones fuera del JSON) con esta estructura exacta:
+    import base64
+
+    rubrica_adj = payload.get("rubrica_archivo") or {}
+    texto_rubrica = rubrica_adj.get("textoExtraido") or payload.get("rubrica_clave") or ""
+
+    prompt = f"""Eres un auditor técnico de proyectos universitarios. Analiza el estado del equipo y la rúbrica proporcionada (texto o imagen adjunta) y devuelve ÚNICAMENTE un JSON válido (sin markdown, sin explicaciones fuera del JSON) con esta estructura exacta:
 {{
   "resumen_ejecutivo": "string breve y directo",
   "cuellos_de_botella": ["string"],
   "acciones_inmediatas": ["accion concreta con responsable o rol"],
   "nivel_alerta": "bajo | medio | alto"
 }}
+
+Contenido / criterios de la rúbrica:
+{texto_rubrica}
+
+Datos del escenario:
+{json.dumps(payload, ensure_ascii=False)}
+
+Métricas calculadas:
+{json.dumps(metricas, ensure_ascii=False)}
+"""
+
+    content_blocks = [{"text": prompt}]
+    img_b64 = rubrica_adj.get("imagenBase64")
+    mime = (rubrica_adj.get("tipo") or "").lower()
+    if img_b64 and mime in ("image/jpeg", "image/jpg", "image/png"):
+        fmt = "jpeg" if "jpeg" in mime or "jpg" in mime else "png"
+        content_blocks.append({
+            "image": {
+                "format": fmt,
+                "source": {"bytes": base64.b64decode(img_b64)},
+            }
+        })
+
+    body = {
+        "messages": [
+            {
+                "role": "user",
+                "content": content_blocks,
+            }
+        ],
+        "inferenceConfig": {
+            "maxTokens": 700,
+            "temperature": 0.3,
+        },
+    }
+
+    resp = bedrock.invoke_model(
+        modelId=MODEL_ID,
+        body=json.dumps(body),
+        contentType="application/json",
+        accept="application/json",
+    )
+    raw = json.loads(resp["body"].read().decode("utf-8"))
+    texto = (
+        raw.get("output", {})
+        .get("message", {})
+        .get("content", [{}])[0]
+        .get("text", "")
+        .strip()
+    )
+
+    if texto.startswith("```"):
+        texto = texto.strip("`")
+        if texto.startswith("json"):
+            texto = texto[4:].strip()
+
+    try:
+        return json.loads(texto)
+    except Exception:
+        return {
+            "resumen_ejecutivo": texto or "Revisión generada.",
+            "cuellos_de_botella": [b["nombre"] for b in metricas["con_bloqueo"]],
+            "acciones_inmediatas": ["Priorizar tareas bloqueadas y revisar avance frente a la rúbrica."],
+            "nivel_alerta": metricas["riesgo_general"],
+        }
 
 Datos del escenario:
 {json.dumps(payload, ensure_ascii=False)}
