@@ -1,96 +1,96 @@
 [
   {
     "escenario_id": "ESC-001",
-    "titulo_entrega": "Sistema de Gestión de Inventarios – Sprint Final",
+    "titulo_entrega": "Trabajo de investigación aplicada – Entrega final",
     "dias_restantes": 2,
     "rubrica_clave": {
-      "arquitectura_definida": true,
-      "pruebas_unitarias": false,
-      "documentacion_tecnica": false,
-      "despliegue_demo": false,
-      "revision_par": false
+      "estructura_completa": true,
+      "argumentacion_con_fuentes": false,
+      "redaccion_y_formato": false,
+      "evidencia_y_resultados": false,
+      "revision_y_exposicion": false
     },
     "integrantes": [
       {
         "nombre": "Daniela Ríos",
-        "rol": "Tech Lead",
+        "rol": "Coordinadora del grupo",
         "avance_pct": 55,
         "estado": "bloqueado",
-        "bloqueo": "Esperando merge de rama de Andrea para continuar con el módulo de reportes"
+        "bloqueo": "Esperando el avance de Andrea para integrar el análisis y redactar la síntesis final"
       },
       {
         "nombre": "Andrea Méndez",
-        "rol": "Backend Dev",
+        "rol": "Análisis y desarrollo del tema",
         "avance_pct": 40,
         "estado": "bloqueado",
-        "bloqueo": "No puede avanzar hasta que Carlos entregue el modelo de datos final"
+        "bloqueo": "No puede cerrar su sección hasta que Carlos entregue los datos y ejemplos del caso"
       },
       {
         "nombre": "Carlos Vega",
-        "rol": "DB Designer",
+        "rol": "Recolección de datos y fuentes",
         "avance_pct": 30,
         "estado": "bloqueado",
-        "bloqueo": "Falta de acceso al entorno de base de datos en el servidor compartido"
+        "bloqueo": "Falta acceso a la base documental y encuestas del trabajo de campo"
       },
       {
         "nombre": "Sofía Palma",
-        "rol": "Frontend Dev",
+        "rol": "Diseño, cuadros y formato",
         "avance_pct": 70,
         "estado": "en_progreso",
         "bloqueo": null
       },
       {
         "nombre": "Luis Herrera",
-        "rol": "QA Tester",
+        "rol": "Revisión de rúbrica y exposición",
         "avance_pct": 10,
         "estado": "bloqueado",
-        "bloqueo": "No hay funcionalidades estables para probar aún"
+        "bloqueo": "Aún no hay una versión estable del trabajo para contrastar con la rúbrica ni ensayar"
       }
     ]
   },
   {
     "escenario_id": "ESC-002",
-    "titulo_entrega": "Plataforma de E-learning Adaptativo – Entrega v2",
+    "titulo_entrega": "Proyecto de curso – Avance de mitad de ciclo",
     "dias_restantes": 7,
     "rubrica_clave": {
-      "arquitectura_definida": true,
-      "pruebas_unitarias": true,
-      "documentacion_tecnica": false,
-      "despliegue_demo": true,
-      "revision_par": false
+      "estructura_completa": true,
+      "argumentacion_con_fuentes": true,
+      "redaccion_y_formato": false,
+      "evidencia_y_resultados": true,
+      "revision_y_exposicion": false
     },
     "integrantes": [
       {
         "nombre": "Martín Flores",
-        "rol": "Tech Lead",
+        "rol": "Coordinador del grupo",
         "avance_pct": 88,
         "estado": "en_progreso",
         "bloqueo": null
       },
       {
         "nombre": "Valeria Soto",
-        "rol": "ML Engineer",
+        "rol": "Marco teórico y fuentes",
         "avance_pct": 92,
         "estado": "en_progreso",
         "bloqueo": null
       },
       {
         "nombre": "Rodrigo Chan",
-        "rol": "Frontend Dev",
+        "rol": "Desarrollo y casos prácticos",
         "avance_pct": 85,
         "estado": "en_revision",
         "bloqueo": null
       },
       {
         "nombre": "Camila Torres",
-        "rol": "UX Designer",
+        "rol": "Presentación y recursos visuales",
         "avance_pct": 90,
         "estado": "completado",
         "bloqueo": null
       },
       {
         "nombre": "Ernesto Leal",
-        "rol": "DevOps",
+        "rol": "Validación y coherencia del informe",
         "avance_pct": 80,
         "estado": "en_progreso",
         "bloqueo": null
@@ -99,47 +99,47 @@
   },
   {
     "escenario_id": "ESC-003",
-    "titulo_entrega": "API REST de Gestión Académica – Entrega Final",
+    "titulo_entrega": "Informe integrador de curso – Sustentación final",
     "dias_restantes": 14,
     "rubrica_clave": {
-      "arquitectura_definida": true,
-      "pruebas_unitarias": true,
-      "documentacion_tecnica": true,
-      "despliegue_demo": true,
-      "revision_par": true
+      "estructura_completa": true,
+      "argumentacion_con_fuentes": true,
+      "redaccion_y_formato": true,
+      "evidencia_y_resultados": true,
+      "revision_y_exposicion": true
     },
     "integrantes": [
       {
         "nombre": "Isabel Navarro",
-        "rol": "Tech Lead",
+        "rol": "Coordinadora del grupo",
         "avance_pct": 97,
         "estado": "en_revision",
         "bloqueo": null
       },
       {
         "nombre": "Pablo Estrada",
-        "rol": "Backend Dev",
+        "rol": "Fundamentación y análisis",
         "avance_pct": 95,
         "estado": "en_revision",
         "bloqueo": null
       },
       {
         "nombre": "Natalia Cruz",
-        "rol": "Frontend Dev",
+        "rol": "Aplicación práctica y resultados",
         "avance_pct": 93,
         "estado": "en_revision",
         "bloqueo": null
       },
       {
         "nombre": "Diego Montes",
-        "rol": "QA Tester",
+        "rol": "Control de calidad y rúbrica",
         "avance_pct": 98,
         "estado": "completado",
         "bloqueo": null
       },
       {
         "nombre": "Laura Ibáñez",
-        "rol": "Tech Writer",
+        "rol": "Redacción final y diapositivas",
         "avance_pct": 96,
         "estado": "en_revision",
         "bloqueo": null
