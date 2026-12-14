@@ -1,4 +1,4 @@
-const API_URL = "[https://plxahon6nrlby5w5huoktsjnii0gqkeb.lambda-url.us-east-2.on.aws/](https://plxahon6nrlby5w5huoktsjnii0gqkeb.lambda-url.us-east-2.on.aws/)";
+const API_URL = "https://plxahon6nrlby5w5huoktsjnii0gqkeb.lambda-url.us-east-2.on.aws/";
 
 let escenarios = [];
 let estadoActual = null;
@@ -214,7 +214,7 @@ function pintarResultado(data) {
 async function extraerPdfTextoOImagenes(file, maxPaginasImagen = 4) {
   if (!window.pdfjsLib) return { texto: "", imagenes: [] };
   window.pdfjsLib.GlobalWorkerOptions.workerSrc =
-    "[https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js](https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js)";
+      "https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js";
 
   const buffer = await file.arrayBuffer();
   const pdf = await window.pdfjsLib.getDocument({ data: buffer }).promise;
