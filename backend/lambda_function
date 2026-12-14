@@ -69,18 +69,29 @@ def _llamar_bedrock(payload, metricas):
     import base64
 
     rubrica_adj = payload.get("rubrica_archivo") or {}
-    texto_rubrica = rubrica_adj.get("textoExtraido") or payload.get("rubrica_clave") or ""
+    texto_rubrica = (
+        payload.get("rubrica_clave")
+        or rubrica_adj.get("textoExtraido")
+        or ""
+    ).strip()
 
-    prompt = f"""Eres un auditor técnico de proyectos universitarios. Analiza el estado del equipo y la rúbrica proporcionada (texto o imagen adjunta) y devuelve ÚNICAMENTE un JSON válido (sin markdown, sin explicaciones fuera del JSON) con esta estructura exacta:
+    prompt = f"""Eres un auditor académico y técnico de proyectos universitarios.
+Analiza al equipo BASÁNDOTE DIRECTAMENTE en la rúbrica enviada (ya sea por texto o mediante las imágenes adjuntas de la rúbrica).
+Si se adjuntan imágenes de la rúbrica, lee primero sus criterios, indicadores o puntajes visibles y evalúa el avance, roles y bloqueos del equipo frente a ellos.
+
+Devuelve ÚNICAMENTE un JSON válido (sin markdown, sin explicaciones fuera del JSON) con esta estructura exacta:
 {{
-  "resumen_ejecutivo": "string breve y directo",
-  "cuellos_de_botella": ["string"],
-  "acciones_inmediatas": ["accion concreta con responsable o rol"],
+  "resumen_ejecutivo": "diagnóstico directo basado en el cumplimiento de la rúbrica y los días restantes",
+  "evaluacion_rubrica": [
+    "Criterio de la rúbrica -> Estado (Cumple / En riesgo / No cumple) y explicación según el equipo"
+  ],
+  "cuellos_de_botella": ["bloqueo o integrante que afecta el cumplimiento de la rúbrica"],
+  "acciones_inmediatas": ["acción concreta con responsable o rol"],
   "nivel_alerta": "bajo | medio | alto"
 }}
 
-Contenido / criterios de la rúbrica:
-{texto_rubrica}
+Contenido / texto de la rúbrica:
+{texto_rubrica if texto_rubrica else "Revisar criterios directamente en las imágenes adjuntas si las hay; si no, auditar avance, bloqueos y calidad de entrega."}
 
 Datos del escenario:
 {json.dumps(payload, ensure_ascii=False)}
@@ -90,16 +101,32 @@ Métricas calculadas:
 """
 
     content_blocks = [{"text": prompt}]
-    img_b64 = rubrica_adj.get("imagenBase64")
-    mime = (rubrica_adj.get("tipo") or "").lower()
-    if img_b64 and mime in ("image/jpeg", "image/jpg", "image/png"):
-        fmt = "jpeg" if "jpeg" in mime or "jpg" in mime else "png"
-        content_blocks.append({
-            "image": {
-                "format": fmt,
-                "source": {"bytes": base64.b64decode(img_b64)},
-            }
-        })
+
+    imagenes = rubrica_adj.get("imagenesBase64") or []
+    if imagenes:
+        for img in imagenes:
+            b64_data = img.get("bytesBase64")
+            fmt = (img.get("format") or "jpeg").lower()
+            if fmt == "jpg":
+                fmt = "jpeg"
+            if b64_data and fmt in ("jpeg", "png"):
+                content_blocks.append({
+                    "image": {
+                        "format": fmt,
+                        "source": {"bytes": base64.b64decode(b64_data)},
+                    }
+                })
+    else:
+        img_b64 = rubrica_adj.get("imagenBase64")
+        mime = (rubrica_adj.get("tipo") or "").lower()
+        if img_b64 and mime in ("image/jpeg", "image/jpg", "image/png"):
+            fmt = "jpeg" if "jpeg" in mime or "jpg" in mime else "png"
+            content_blocks.append({
+                "image": {
+                    "format": fmt,
+                    "source": {"bytes": base64.b64decode(img_b64)},
+                }
+            })
 
     body = {
         "messages": [
@@ -109,7 +136,7 @@ Métricas calculadas:
             }
         ],
         "inferenceConfig": {
-            "maxTokens": 700,
+            "maxTokens": 900,
             "temperature": 0.3,
         },
     }
@@ -139,61 +166,11 @@ Métricas calculadas:
     except Exception:
         return {
             "resumen_ejecutivo": texto or "Revisión generada.",
+            "evaluacion_rubrica": [],
             "cuellos_de_botella": [b["nombre"] for b in metricas["con_bloqueo"]],
             "acciones_inmediatas": ["Priorizar tareas bloqueadas y revisar avance frente a la rúbrica."],
             "nivel_alerta": metricas["riesgo_general"],
         }
-
-Datos del escenario:
-{json.dumps(payload, ensure_ascii=False)}
-
-Métricas calculadas:
-{json.dumps(metricas, ensure_ascii=False)}
-"""
-
-    body = {
-        "messages": [
-            {
-                "role": "user",
-                "content": [{"text": prompt}],
-            }
-        ],
-        "inferenceConfig": {
-            "maxTokens": 700,
-            "temperature": 0.3,
-        },
-    }
-
-    resp = bedrock.invoke_model(
-        modelId=MODEL_ID,
-        body=json.dumps(body),
-        contentType="application/json",
-        accept="application/json",
-    )
-    raw = json.loads(resp["body"].read().decode("utf-8"))
-    texto = (
-        raw.get("output", {})
-        .get("message", {})
-        .get("content", [{}])[0]
-        .get("text", "")
-        .strip()
-    )
-
-    if texto.startswith("```"):
-        texto = texto.strip("`")
-        if texto.startswith("json"):
-            texto = texto[4:].strip()
-
-    try:
-        return json.loads(texto)
-    except Exception:
-        return {
-            "resumen_ejecutivo": texto or "Revisión generada.",
-            "cuellos_de_botella": [b["nombre"] for b in metricas["con_bloqueo"]],
-            "acciones_inmediatas": ["Priorizar tareas bloqueadas y revisar avance frente a la rúbrica."],
-            "nivel_alerta": metricas["riesgo_general"],
-        }
-
 
 def lambda_handler(event, context):
     method = (
