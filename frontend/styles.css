@@ -22,7 +22,7 @@ body {
   margin: 0;
   font-family: system-ui, -apple-system, Segoe UI, Roboto, sans-serif;
   background-color: #0b192c;
-  background-image: url("./fondo-azul-verde.jpg");
+  background-image: url("fondo-azul-verde.jpg");
   background-position: center center;
   background-size: cover;
   background-repeat: no-repeat;
