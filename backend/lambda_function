@@ -1,7 +1,7 @@
 import json
 import os
 from datetime import datetime, timezone
-from decimal import Decimal 
+from decimal import Decimal
 import boto3
 
 REGION = os.environ.get("AWS_REGION", "us-east-2")
@@ -76,22 +76,26 @@ def _llamar_bedrock(payload, metricas):
     ).strip()
 
     prompt = f"""Eres un auditor académico y técnico de proyectos universitarios.
-Analiza al equipo BASÁNDOTE DIRECTAMENTE en la rúbrica enviada (ya sea por texto o mediante las imágenes adjuntas de la rúbrica).
-Si se adjuntan imágenes de la rúbrica, lee primero sus criterios, indicadores o puntajes visibles y evalúa el avance, roles y bloqueos del equipo frente a ellos.
+Tu tarea principal es evaluar el estado actual del equipo (integrantes, porcentajes de avance, estados, bloqueos y días restantes) CONTRA LOS CRITERIOS Y NIVELES DE PUNTAJE DE LA RÚBRICA proporcionada.
+
+Reglas obligatorias:
+1. Si hay texto de rúbrica y/o imágenes adjuntas de la rúbrica, lee todos los criterios y puntajes visibles antes de responder.
+2. En "evaluacion_rubrica", analiza cada criterio encontrado en la rúbrica indicando su estado ("Cumple", "En riesgo" o "No cumple"), un puntaje estimado o nivel de referencia según la rúbrica, y la evidencia concreta del equipo (avances, roles o bloqueos).
+3. En "cuellos_de_botella" y "acciones_inmediatas", vincula cada bloqueo o acción con los criterios de la rúbrica que corren peligro por falta de avance o coordinación.
 
 Devuelve ÚNICAMENTE un JSON válido (sin markdown, sin explicaciones fuera del JSON) con esta estructura exacta:
 {{
-  "resumen_ejecutivo": "diagnóstico directo basado en el cumplimiento de la rúbrica y los días restantes",
+  "resumen_ejecutivo": "diagnóstico directo basado en el cumplimiento de la rúbrica, avance del equipo y días restantes",
   "evaluacion_rubrica": [
-    "Criterio de la rúbrica -> Estado (Cumple / En riesgo / No cumple) y explicación según el equipo"
+    "Nombre del criterio -> Estado (Cumple / En riesgo / No cumple) | Evidencia del equipo y justificación según la rúbrica"
   ],
-  "cuellos_de_botella": ["bloqueo o integrante que afecta el cumplimiento de la rúbrica"],
-  "acciones_inmediatas": ["acción concreta con responsable o rol"],
+  "cuellos_de_botella": ["bloqueo o integrante que afecta un criterio específico de la rúbrica"],
+  "acciones_inmediatas": ["acción concreta con responsable o rol orientada a cumplir la rúbrica"],
   "nivel_alerta": "bajo | medio | alto"
 }}
 
 Contenido / texto de la rúbrica:
-{texto_rubrica if texto_rubrica else "Revisar criterios directamente en las imágenes adjuntas si las hay; si no, auditar avance, bloqueos y calidad de entrega."}
+{texto_rubrica if texto_rubrica else "No se extrajo texto plano; revisa obligatoriamente las imágenes adjuntas de la rúbrica."}
 
 Datos del escenario:
 {json.dumps(payload, ensure_ascii=False)}
@@ -171,6 +175,7 @@ Métricas calculadas:
             "acciones_inmediatas": ["Priorizar tareas bloqueadas y revisar avance frente a la rúbrica."],
             "nivel_alerta": metricas["riesgo_general"],
         }
+
 
 def lambda_handler(event, context):
     method = (
