@@ -40,10 +40,12 @@ function obtenerFechaEntrega(dias) {
 }
 
 function renderCalendario() {
-  const dias = Math.max(0, Number(elDias.value || 0));
+  const dias = Math.max(0, Number(elDias?.value || 0));
   const { hoy, entrega } = obtenerFechaEntrega(dias);
 
-  elDiasTexto.textContent = `${dias} ${dias === 1 ? "día restante" : "días restantes"}`;
+  if (elDiasTexto) {
+    elDiasTexto.textContent = `${dias} ${dias === 1 ? "día restante" : "días restantes"}`;
+  }
 
   const anio = entrega.getFullYear();
   const mes = entrega.getMonth();
@@ -71,10 +73,12 @@ function renderCalendario() {
     celdas += `<button type="button" class="${cls}" data-dias="${diffDias}" ${esPasado ? "disabled" : ""}>${d}</button>`;
   }
 
-  elCalendarioPopover.innerHTML = `
-    <div class="cal-header">Entrega: ${diaEntrega} de ${nombreMes}</div>
-    <div class="cal-grid">${celdas}</div>
-  `;
+  if (elCalendarioPopover) {
+    elCalendarioPopover.innerHTML = `
+      <div class="cal-header">Entrega: ${diaEntrega} de ${nombreMes}</div>
+      <div class="cal-grid">${celdas}</div>
+    `;
+  }
 }
 
 function renderIntegrantes() {
@@ -119,8 +123,13 @@ function renderIntegrantes() {
 
 function cargarEnFormulario(esc) {
   estadoActual = clonarEscenario(esc);
-  elTitulo.value = estadoActual.titulo_entrega ?? "";
-  elDias.value = estadoActual.dias_restantes ?? 0;
+
+  if (elTitulo) {
+    elTitulo.value = estadoActual.titulo_entrega ?? "";
+  }
+  if (elDias) {
+    elDias.value = estadoActual.dias_restantes ?? 0;
+  }
   renderCalendario();
 
   rubricaAdjunto = {
@@ -130,28 +139,34 @@ function cargarEnFormulario(esc) {
     imagenBase64: "",
     imagenesBase64: [],
   };
-  elRubricaFile.value = "";
-  elRubricaEstado.textContent = "";
 
-  if (estadoActual.rubrica_clave && typeof estadoActual.rubrica_clave === "object") {
-    elRubricaContenido.value = Object.entries(estadoActual.rubrica_clave)
-      .map(([k, v]) => `${k}: ${v ? "cumple" : "pendiente"}`)
-      .join("\n");
-  } else {
-    elRubricaContenido.value = estadoActual.rubrica_clave ?? "";
+  if (elRubricaFile) elRubricaFile.value = "";
+  if (elRubricaEstado) elRubricaEstado.textContent = "";
+
+  if (elRubricaContenido) {
+    if (estadoActual.rubrica_clave && typeof estadoActual.rubrica_clave === "object") {
+      elRubricaContenido.value = Object.entries(estadoActual.rubrica_clave)
+        .map(([k, v]) => `${k}: ${v ? "cumple" : "pendiente"}`)
+        .join("\n");
+    } else {
+      elRubricaContenido.value = estadoActual.rubrica_clave ?? "";
+    }
   }
 
   renderIntegrantes();
 }
 
 function recolectarPayload() {
+  const tituloDesdeInput = elTitulo ? elTitulo.value.trim() : "";
+  const tituloRespaldo = estadoActual?.titulo_entrega ?? "";
+
   return {
-    escenario_id: estadoActual.escenario_id,
-    titulo_entrega: elTitulo.value.trim(),
-    dias_restantes: Math.max(0, Number(elDias.value || 0)),
-    rubrica_clave: elRubricaContenido.value.trim(),
+    escenario_id: estadoActual?.escenario_id ?? "escenario-demo",
+    titulo_entrega: tituloDesdeInput || tituloRespaldo,
+    dias_restantes: Math.max(0, Number(elDias?.value ?? estadoActual?.dias_restantes ?? 0)),
+    rubrica_clave: elRubricaContenido ? elRubricaContenido.value.trim() : "",
     rubrica_archivo: rubricaAdjunto,
-    integrantes: estadoActual.integrantes.map((m) => ({
+    integrantes: (estadoActual?.integrantes || []).map((m) => ({
       nombre: m.nombre,
       rol: m.rol,
       avance_pct: Number(m.avance_pct || 0),
@@ -230,7 +245,6 @@ async function extraerPdfTextoOImagenes(file, maxPaginasImagen = 4) {
     if (lineaActual.trim()) textoFinal += lineaActual.trim() + "\n";
     textoFinal += "\n";
 
-    // Si el PDF tiene poco o nada de texto, convertimos la página a PNG para lectura visual
     if (p <= maxPaginasImagen) {
       const viewport = page.getViewport({ scale: 1.5 });
       const canvas = document.createElement("canvas");
@@ -247,7 +261,6 @@ async function extraerPdfTextoOImagenes(file, maxPaginasImagen = 4) {
   }
 
   const textoLimpio = textoFinal.trim();
-  // Solo devolvemos imágenes si el PDF parece escaneado/imagen (poco texto)
   return {
     texto: textoLimpio,
     imagenes: textoLimpio.length < 40 ? imagenes : [],
