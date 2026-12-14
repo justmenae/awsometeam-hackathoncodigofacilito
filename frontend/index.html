@@ -23,6 +23,11 @@
       </div>
 
       <div class="grid-2">
+        <div class="field">
+          <label for="tituloEntrega">Título de la entrega</label>
+          <input id="tituloEntrega" type="text" placeholder="Ej. Avance 2 - Prototipo" />
+        </div>
+
         <div class="field fecha-entrega-field">
           <label for="diasRestantes">Días restantes y fecha de entrega</label>
           <div class="dias-row">
@@ -36,18 +41,18 @@
         </div>
       </div>
 
-        <div class="field">
-          <label for="rubricaFile">Subir rúbrica (JPG, PNG, DOCX o PDF)</label>
-          <input id="rubricaFile" type="file" accept=".jpg,.jpeg,.png,.docx,.pdf,image/jpeg,image/png,application/vnd.openxmlformats-officedocument.wordprocessingml.document,application/pdf" />
-          <div id="rubricaEstado" class="rubrica-estado"></div>
-          <textarea id="rubricaContenido" rows="4" readonly placeholder="Aquí se mostrará o extraerá el contenido de la rúbrica cargada..."></textarea>
-        </div>
+      <div class="field">
+        <label for="rubricaFile">Subir rúbrica (JPG, PNG, DOCX o PDF)</label>
+        <input id="rubricaFile" type="file" accept=".jpg,.jpeg,.png,.docx,.pdf,image/jpeg,image/png,application/vnd.openxmlformats-officedocument.wordprocessingml.document,application/pdf" />
+        <div id="rubricaEstado" class="rubrica-estado"></div>
+        <textarea id="rubricaContenido" rows="4" readonly placeholder="Aquí se mostrará o extraerá el contenido de la rúbrica cargada..."></textarea>
+      </div>
 
-        <div class="integrantes-header">
-          <h2>Integrantes</h2>
-          <button id="btnAgregarIntegrante" type="button" class="btn-secondary">+ Agregar integrante</button>
-        </div>
-        <div id="integrantesContainer" class="integrantes-list"></div>
+      <div class="integrantes-header">
+        <h2>Integrantes</h2>
+        <button id="btnAgregarIntegrante" type="button" class="btn-secondary">+ Agregar integrante</button>
+      </div>
+      <div id="integrantesContainer" class="integrantes-list"></div>
     </section>
 
     <p id="statusMsg" class="status" aria-live="polite"></p>
@@ -59,9 +64,8 @@
     </section>
   </main>
 
-
-<script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
-<script src="https://cdn.jsdelivr.net/npm/mammoth@1.8.0/mammoth.browser.min.js"></script>  
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/mammoth@1.8.0/mammoth.browser.min.js"></script>
   <script src="app.js"></script>
 </body>
 </html>
