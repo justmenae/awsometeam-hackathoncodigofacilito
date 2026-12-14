@@ -1,11 +1,8 @@
 # Auditor de Coordinación y Calidad — AWSome Team
 
 **Reto:** Reto 5 — Productividad Laboral  
-**Integrantes:** Danae y Julio  
-**Demo en vivo:** [https://awsometeam-hackathoncodigofacilito.amplify.app/](https://awsometeam-hackathoncodigofacilito.amplify.app/)
 
 **Auditor de Coordinación y Calidad (AWSome Team)** es una aplicación web serverless diseñada para diagnosticar el estado real de equipos de trabajo universitarios antes de una entrega. Combina métricas calculadas en backend, lectura de rúbricas en múltiples formatos, diagnóstico con Amazon Bedrock y registro histórico en Amazon DynamoDB para detectar bloqueos en cadena, atrasos en validación y brechas frente a la rúbrica.
-
 
 
 ## Enlaces del Proyecto
