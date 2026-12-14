@@ -25,158 +25,130 @@ let rubricaAdjunto = {
   tipo: "",
   textoExtraido: "",
   imagenBase64: "",
+  imagenesBase64: [],
 };
 
-function clonarEscenario(esc) {
-  return JSON.parse(JSON.stringify(esc));
-}
+async function extraerPdfTextoOImagenes(file, maxPaginasImagen = 4) {
+  if (!window.pdfjsLib) return { texto: "", imagenes: [] };
+  window.pdfjsLib.GlobalWorkerOptions.workerSrc =
+    "https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js";
 
-function renderIntegrantes() {
-  elIntegrantes.innerHTML = "";
-  estadoActual.integrantes.forEach((miembro, idx) => {
-    const card = document.createElement("div");
-    card.className = "integrante-card";
-    card.innerHTML = `
-      <div class="integrante-grid">
-        <div class="field">
-          <label>Nombre</label>
-          <input type="text" data-idx="${idx}" data-campo="nombre" value="${miembro.nombre ?? ""}" />
-        </div>
-        <div class="field">
-          <label>Rol</label>
-          <input type="text" data-idx="${idx}" data-campo="rol" value="${miembro.rol ?? ""}" />
-        </div>
-        <div class="field">
-          <label>Avance (%)</label>
-          <input type="number" min="0" max="100" data-idx="${idx}" data-campo="avance_pct" value="${miembro.avance_pct ?? 0}" />
-        </div>
-        <div class="field">
-          <label>Estado</label>
-          <select data-idx="${idx}" data-campo="estado">
-            <option value="en_progreso" ${miembro.estado === "en_progreso" ? "selected" : ""}>en_progreso</option>
-            <option value="bloqueado" ${miembro.estado === "bloqueado" ? "selected" : ""}>bloqueado</option>
-            <option value="completado" ${miembro.estado === "completado" ? "selected" : ""}>completado</option>
-          </select>
-        </div>
-        <div class="field">
-          <label>Bloqueo</label>
-          <textarea class="bloqueo-input" data-idx="${idx}" data-campo="bloqueo">${miembro.bloqueo ?? ""}</textarea>
-        </div>
-      </div>
-    `;
-    elIntegrantes.appendChild(card);
-  });
-}
+  const buffer = await file.arrayBuffer();
+  const pdf = await window.pdfjsLib.getDocument({ data: buffer }).promise;
+  let textoFinal = "";
+  const imagenes = [];
 
-function cargarEnFormulario(esc) {
-  estadoActual = clonarEscenario(esc);
-  elTitulo.value = estadoActual.titulo_entrega ?? "";
-  elDias.value = estadoActual.dias_restantes ?? 0;
-  actualizarDiasYCalendario();
+  for (let p = 1; p <= pdf.numPages; p++) {
+    const page = await pdf.getPage(p);
+    const content = await page.getTextContent();
+    const items = content.items
+      .filter((it) => it.str && it.str.trim())
+      .sort((a, b) => {
+        const dy = Math.round(b.transform[5]) - Math.round(a.transform[5]);
+        return dy !== 0 ? dy : a.transform[4] - b.transform[4];
+      });
 
-  if (estadoActual.rubrica_clave && typeof estadoActual.rubrica_clave === "object") {
-    elRubricaContenido.value = Object.entries(estadoActual.rubrica_clave)
-      .map(([k, v]) => `${k}: ${v ? "cumple" : "pendiente"}`)
-      .join("\n");
-  } else {
-    elRubricaContenido.value = estadoActual.rubrica_clave ?? "";
+    let lineaActual = "";
+    let ultimoY = null;
+    for (const it of items) {
+      const y = Math.round(it.transform[5]);
+      if (ultimoY !== null && Math.abs(y - ultimoY) > 6) {
+        textoFinal += lineaActual.trim() + "\n";
+        lineaActual = "";
+      }
+      lineaActual += it.str + " ";
+      ultimoY = y;
+    }
+    if (lineaActual.trim()) textoFinal += lineaActual.trim() + "\n";
+    textoFinal += "\n";
+
+    // Si el PDF tiene poco o nada de texto, convertimos la página a PNG para lectura visual
+    if (p <= maxPaginasImagen) {
+      const viewport = page.getViewport({ scale: 1.5 });
+      const canvas = document.createElement("canvas");
+      const ctx = canvas.getContext("2d");
+      canvas.width = viewport.width;
+      canvas.height = viewport.height;
+      await page.render({ canvasContext: ctx, viewport }).promise;
+      const dataUrl = canvas.toDataURL("image/png");
+      imagenes.push({
+        format: "png",
+        bytesBase64: dataUrl.split(",")[1],
+      });
+    }
   }
-  renderIntegrantes();
-}
 
-function recolectarPayload() {
+  const textoLimpio = textoFinal.trim();
+  // Solo devolvemos imágenes si el PDF parece escaneado/imagen (poco texto)
   return {
-    escenario_id: estadoActual.escenario_id,
-    titulo_entrega: elTitulo.value.trim(),
-    dias_restantes: Number(elDias.value || 0),
-    rubrica_clave: elRubricaContenido.value.trim(),
-    rubrica_archivo: rubricaAdjunto,
-    integrantes: estadoActual.integrantes.map((m) => ({
-      nombre: m.nombre,
-      rol: m.rol,
-      avance_pct: Number(m.avance_pct || 0),
-      estado: m.estado,
-      bloqueo: m.bloqueo || "",
-    })),
+    texto: textoLimpio,
+    imagenes: textoLimpio.length < 40 ? imagenes : [],
   };
 }
 
-function pintarResultado(data) {
-  elResultadoSection.classList.remove("hidden");
-
-  const metricas = data.metricas || {};
-  const promedio = metricas.promedio_avance ?? metricas.avance_promedio ?? "—";
-  const riesgo = String(metricas.riesgo_general ?? metricas.nivel_riesgo ?? "medio").toLowerCase();
-  const bloqueosCount = Array.isArray(metricas.con_bloqueo)
-    ? metricas.con_bloqueo.length
-    : (metricas.total_bloqueos ?? 0);
-
-  elMetricasBox.innerHTML = `
-    <span class="metric-pill">Promedio avance: ${promedio}%</span>
-    <span class="metric-pill">Bloqueos: ${bloqueosCount}</span>
-    <span class="metric-pill riesgo-${riesgo}">Riesgo: ${riesgo.toUpperCase()}</span>
-  `;
-
-  const ia = data.auditoria_ia || {};
-  if (typeof data.plan_ia === "string" && data.plan_ia.trim()) {
-    elPlanIaBox.innerHTML = `<pre style="white-space:pre-wrap;margin:0;">${data.plan_ia}</pre>`;
-  } else {
-    const cuellos = (ia.cuellos_de_botella || []).map((c) => `<li>${c}</li>`).join("");
-    const acciones = (ia.acciones_inmediatas || []).map((a) => `<li>${a}</li>`).join("");
-    elPlanIaBox.innerHTML = `
-      <p><strong>Resumen:</strong> ${ia.resumen_ejecutivo || "Sin resumen."}</p>
-      <p><strong>Cuellos de botella:</strong></p>
-      <ul>${cuellos || "<li>Ninguno reportado</li>"}</ul>
-      <p><strong>Acciones inmediatas:</strong></p>
-      <ul>${acciones || "<li>Sin acciones pendientes</li>"}</ul>
-    `;
-  }
+function leerArchivoBase64(file) {
+  return new Promise((resolve, reject) => {
+    const reader = new FileReader();
+    reader.onload = () => {
+      const result = String(reader.result || "");
+      resolve(result.includes(",") ? result.split(",")[1] : result);
+    };
+    reader.onerror = reject;
+    reader.readAsDataURL(file);
+  });
 }
 
-// Helper de calendario y actualización de días restantes
-function actualizarDiasYCalendario() {
-  const dias = Math.max(0, Number(elDias.value || 0));
-  if (estadoActual) estadoActual.dias_restantes = dias;
-  elDiasTexto.textContent = `${dias} ${dias === 1 ? "día restante" : "días restantes"}`;
+elRubricaFile.addEventListener("change", async (e) => {
+  const file = e.target.files?.[0];
+  if (!file) return;
 
-  const fechaEntrega = new Date();
-  fechaEntrega.setHours(12, 0, 0, 0);
-  fechaEntrega.setDate(fechaEntrega.getDate() + dias);
+  elRubricaEstado.textContent = `Procesando ${file.name}...`;
+  rubricaAdjunto = {
+    nombre: file.name,
+    tipo: file.type,
+    textoExtraido: "",
+    imagenBase64: "",
+    imagenesBase64: [],
+  };
 
-  const anio = fechaEntrega.getFullYear();
-  const mes = fechaEntrega.getMonth();
-  const diaEntrega = fechaEntrega.getDate();
+  try {
+    const ext = file.name.split(".").pop().toLowerCase();
 
-  const primerDiaSemana = new Date(anio, mes, 1).getDay();
-  const totalDiasMes = new Date(anio, mes + 1, 0).getDate();
-  const nombreMes = fechaEntrega.toLocaleDateString("es-PE", { month: "long", year: "numeric" });
+    if (ext === "docx") {
+      const buffer = await file.arrayBuffer();
+      const res = await window.mammoth.extractRawText({ arrayBuffer: buffer });
+      rubricaAdjunto.textoExtraido = (res.value || "").trim();
+      elRubricaContenido.value =
+        rubricaAdjunto.textoExtraido || "DOCX cargado sin texto detectado.";
+      elRubricaEstado.textContent = `Rúbrica DOCX lista: ${file.name}`;
+    } else if (ext === "pdf") {
+      const { texto, imagenes } = await extraerPdfTextoOImagenes(file);
+      rubricaAdjunto.textoExtraido = texto;
+      rubricaAdjunto.imagenesBase64 = imagenes;
 
-  let celdas = ["Dom", "Lun", "Mar", "Mié", "Jue", "Vie", "Sáb"]
-    .map((d) => `<div class="cal-day-name">${d}</div>`)
-    .join("");
-
-  for (let i = 0; i < primerDiaSemana; i++) {
-    celdas += `<div class="cal-day"></div>`;
+      if (texto.length >= 40) {
+        elRubricaContenido.value = texto;
+        elRubricaEstado.textContent = `Rúbrica PDF (texto) lista: ${file.name}`;
+      } else {
+        elRubricaContenido.value =
+          texto || "PDF sin texto seleccionable: se enviarán las páginas como imagen para análisis visual.";
+        elRubricaEstado.textContent = `Rúbrica PDF (imagen/escaneada) lista para analizar de frente: ${file.name}`;
+      }
+    } else if (ext === "jpg" || ext === "jpeg" || ext === "png") {
+      const b64 = await leerArchivoBase64(file);
+      const fmt = ext === "png" ? "png" : "jpeg";
+      rubricaAdjunto.imagenBase64 = b64;
+      rubricaAdjunto.imagenesBase64 = [{ format: fmt, bytesBase64: b64 }];
+      rubricaAdjunto.textoExtraido = `Rúbrica en imagen (${file.name}) enviada para lectura visual directa.`;
+      elRubricaContenido.value = rubricaAdjunto.textoExtraido;
+      elRubricaEstado.textContent = `Rúbrica imagen lista para analizar de frente: ${file.name}`;
+    } else {
+      throw new Error("Formato no soportado. Usa JPG, PNG, DOCX o PDF.");
+    }
+  } catch (err) {
+    elRubricaEstado.textContent = `Error al leer rúbrica: ${err.message}`;
   }
-
-  for (let d = 1; d <= totalDiasMes; d++) {
-    const cls = d === diaEntrega ? "cal-day dia-entrega" : "cal-day";
-    celdas += `<div class="${cls}">${d}</div>`;
-  }
-
-  elCalendarioPopover.innerHTML = `
-    <div class="cal-header">Entrega: ${diaEntrega} de ${nombreMes}</div>
-    <div class="cal-grid">${celdas}</div>
-  `;
-}
-
-elBtnCalendario.addEventListener("click", () => {
-  actualizarDiasYCalendario();
-  elCalendarioPopover.classList.toggle("hidden");
 });
-
-elDias.addEventListener("input", actualizarDiasYCalendario);
-
 // Lectura de archivo de rúbrica (JPG, PNG, DOCX, PDF)
 async function extraerTextoPdf(file) {
   if (!window.pdfjsLib) return "";
