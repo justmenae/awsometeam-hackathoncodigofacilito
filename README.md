@@ -17,15 +17,12 @@
 
 ## Por qué se diferencia de herramientas tradicionales
 
-A diferencia de gestores pasivos como Trello, Notion, Asana o Jira (que dependen de que el equipo actualice manualmente tarjetas y estimaciones sin auditar criterios académicos), esta herramienta:
-
 * **Evalúa de forma preventiva:** cruza el porcentaje de avance de cada integrante, los bloqueos activos y los días restantes para la entrega.
-* **Contrasta contra la rúbrica:** permite cargar rúbricas en **JPG, PNG, DOCX o PDF** (incluyendo extracción de texto con `pdf.js` / `mammoth.js` y soporte visual en imágenes o páginas convertidas a PNG) para orientar la auditoría frente a los criterios exigidos.
+* **Contrasta contra la rúbrica:** permite cargar rúbricas en **JPG, PNG, DOCX o PDF** (incluyendo extracción de texto y soporte visual en imágenes o páginas convertidas a PNG) para orientar la auditoría frente a los criterios exigidos.
 * **Detecta bloqueos en cadena y dependencias:** evidencia cuándo el bloqueo de un integrante frena el avance o las pruebas de otros compañeros.
-* **Entrega un plan accionable con IA:** traduce el estado del equipo y las métricas calculadas en un diagnóstico claro, acciones priorizadas y puntos de verificación antes de entregar.
 * **Conserva trazabilidad:** registra cada auditoría en DynamoDB para comparar cómo evoluciona el equipo tras resolver bloqueos o actualizar avances.
 
----
+
 
 ## Arquitectura en AWS
 
