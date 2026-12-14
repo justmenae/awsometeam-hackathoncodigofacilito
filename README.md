@@ -29,7 +29,7 @@
 
 ### Flujo de funcionamiento y servicios
 
-1. **Frontend estático en AWS Amplify:** sirve `index.html`, `styles.css`, `app.js` y `escenarios.json`, gestionando la interfaz, el selector de fecha de entrega/calendario, la lectura local de rúbricas (`JPG`, `PNG`, `DOCX`, `PDF`) y la edición en vivo de integrantes.
+1. **Frontend estático en AWS Amplify:** sirve `index.html`, `styles.css`, `app.js` y `escenarios.json`, gestionando la interfaz, el selector de fecha de entrega/calendario, la lectura local de rúbricas (`PDF`) y la edición en vivo de integrantes.
 2. **Invocación a AWS Lambda (`POST`):** al pulsar **Analizar equipo**, `app.js` envía el `payload` JSON con el escenario, título, días restantes, rúbrica y lista de integrantes hacia la URL de función de Lambda.
 3. **Cálculo determinista en Lambda (Python):** procesa los datos recibidos para calcular métricas clave (como avance promedio, cantidad de bloqueos y nivel de riesgo) sin gastar tokens de IA en aritmética básica.
 4. **Diagnóstico con Amazon Bedrock:** recibe el contexto estructurado y las métricas calculadas para generar el análisis y el plan de acción.
