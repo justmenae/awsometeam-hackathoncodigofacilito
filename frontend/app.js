@@ -1,4 +1,4 @@
-const API_URL = "https://plxahon6nrlby5w5huoktsjnii0gqkeb.lambda-url.us-east-2.on.aws/";
+const API_URL = "[https://plxahon6nrlby5w5huoktsjnii0gqkeb.lambda-url.us-east-2.on.aws/](https://plxahon6nrlby5w5huoktsjnii0gqkeb.lambda-url.us-east-2.on.aws/)";
 
 let escenarios = [];
 let estadoActual = null;
@@ -214,7 +214,7 @@ function pintarResultado(data) {
 async function extraerPdfTextoOImagenes(file, maxPaginasImagen = 4) {
   if (!window.pdfjsLib) return { texto: "", imagenes: [] };
   window.pdfjsLib.GlobalWorkerOptions.workerSrc =
-    "https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js";
+    "[https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js](https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js)";
 
   const buffer = await file.arrayBuffer();
   const pdf = await window.pdfjsLib.getDocument({ data: buffer }).promise;
@@ -224,29 +224,42 @@ async function extraerPdfTextoOImagenes(file, maxPaginasImagen = 4) {
   for (let p = 1; p <= pdf.numPages; p++) {
     const page = await pdf.getPage(p);
     const content = await page.getTextContent();
+
     const items = content.items
       .filter((it) => it.str && it.str.trim())
+      .map((it) => ({
+        str: it.str.trim(),
+        x: it.transform[4],
+        y: it.transform[5],
+      }))
       .sort((a, b) => {
-        const dy = Math.round(b.transform[5]) - Math.round(a.transform[5]);
-        return dy !== 0 ? dy : a.transform[4] - b.transform[4];
+        const bandaA = Math.round(a.y / 8);
+        const bandaB = Math.round(b.y / 8);
+        if (bandaA !== bandaB) return bandaB - bandaA;
+        return a.x - b.x;
       });
 
     let lineaActual = "";
-    let ultimoY = null;
+    let ultimaBanda = null;
+
     for (const it of items) {
-      const y = Math.round(it.transform[5]);
-      if (ultimoY !== null && Math.abs(y - ultimoY) > 6) {
+      const banda = Math.round(it.y / 8);
+      if (ultimaBanda !== null && banda !== ultimaBanda) {
         textoFinal += lineaActual.trim() + "\n";
-        lineaActual = "";
+        lineaActual = it.str + " ";
+      } else {
+        lineaActual += (lineaActual ? " | " : "") + it.str;
       }
-      lineaActual += it.str + " ";
-      ultimoY = y;
+      ultimaBanda = banda;
     }
-    if (lineaActual.trim()) textoFinal += lineaActual.trim() + "\n";
+
+    if (lineaActual.trim()) {
+      textoFinal += lineaActual.trim() + "\n";
+    }
     textoFinal += "\n";
 
     if (p <= maxPaginasImagen) {
-      const viewport = page.getViewport({ scale: 1.5 });
+      const viewport = page.getViewport({ scale: 1.8 });
       const canvas = document.createElement("canvas");
       const ctx = canvas.getContext("2d");
       canvas.width = viewport.width;
@@ -263,7 +276,7 @@ async function extraerPdfTextoOImagenes(file, maxPaginasImagen = 4) {
   const textoLimpio = textoFinal.trim();
   return {
     texto: textoLimpio,
-    imagenes: textoLimpio.length < 40 ? imagenes : [],
+    imagenes: textoLimpio.length < 180 ? imagenes : [],
   };
 }
 
@@ -307,13 +320,14 @@ elRubricaFile.addEventListener("change", async (e) => {
       rubricaAdjunto.textoExtraido = texto;
       rubricaAdjunto.imagenesBase64 = imagenes;
 
-      if (texto.length >= 40) {
+      if (texto.length >= 180) {
         elRubricaContenido.value = texto;
         elRubricaEstado.textContent = `Rúbrica PDF (texto) lista: ${file.name}`;
       } else {
         elRubricaContenido.value =
-          texto || "PDF sin texto seleccionable: se enviarán las páginas como imagen para análisis visual.";
-        elRubricaEstado.textContent = `Rúbrica PDF (imagen/escaneada) lista para analizar de frente: ${file.name}`;
+          texto ||
+          "PDF en tabla o imagen: se enviará renderizado como imagen para lectura visual completa por la IA.";
+        elRubricaEstado.textContent = `Rúbrica PDF con tabla/imagen lista para analizar: ${file.name}`;
       }
     } else if (ext === "jpg" || ext === "jpeg" || ext === "png") {
       const b64 = await leerArchivoBase64(file);
