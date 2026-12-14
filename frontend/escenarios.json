@@ -85,8 +85,8 @@
         "nombre": "Camila Torres",
         "rol": "Presentación y recursos visuales",
         "avance_pct": 90,
-        "estado": "completado",
-        "bloqueo": null
+        "estado": "bloqueado",
+        "bloqueo": "Necesita el desarrollo del proyecto para implementarlo en la presentación"
       },
       {
         "nombre": "Ernesto Leal",
