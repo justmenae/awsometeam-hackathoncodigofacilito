@@ -8,7 +8,7 @@
 ## Enlaces del Proyecto
 
 * **Aplicación web desplegada (AWS Amplify):** [https://awsometeam-hackathoncodigofacilito.amplify.app/](https://awsometeam-hackathoncodigofacilito.amplify.app/)
-* **Video de presentación (máx. 5 minutos):** `[ENLACE DEL VIDEO]`
+* **Video de presentación (máx. 5 minutos):** [[ENLACE DEL VIDEO]](https://youtu.be/u1Zj_7m-uJU)
 
 
 
